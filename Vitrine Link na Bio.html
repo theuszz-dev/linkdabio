@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Vitrine | Links & Produtos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Suavização de rolagem e transições */
+        html { scroll-behavior: smooth; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col items-center selection:bg-brand-500 selection:text-white">
+
+    <!-- Notificação Toast (Substitui alert()) -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-sm pointer-events-none"></div>
+
+    <!-- Barra Superior Discreta (Tema & Modo Edição) -->
+    <header class="w-full max-w-lg px-4 pt-4 flex items-center justify-between">
+        <button id="theme-toggle" aria-label="Alternar Tema" class="p-2.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 shadow-sm hover:scale-105 active:scale-95 transition">
+            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+
+        <div class="flex items-center gap-2">
+            <button id="share-btn" class="px-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>Compartilhar</span>
+            </button>
+            <button id="edit-mode-toggle" class="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-sm hover:opacity-90 transition flex items-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span id="edit-btn-text">Editar Links</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Container Principal (Estilo Bio Link) -->
+    <main class="w-full max-w-lg px-4 pt-6 pb-16 flex-1">
+        
+        <!-- Cabeçalho do Perfil -->
+        <section class="flex flex-col items-center text-center mb-7">
+            <div class="relative group mb-3.5">
+                <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-brand-500 via-purple-500 to-pink-500 shadow-md">
+                    <img id="profile-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80" alt="Foto de Perfil" onerror="this.src='https://placehold.co/200x200/4f46e5/ffffff?text=Loja'" class="w-full h-full object-cover rounded-full border-2 border-white dark:border-slate-950 bg-slate-200">
+                </div>
+                <span class="absolute bottom-1 right-1 bg-emerald-500 w-4 h-4 rounded-full border-2 border-white dark:border-slate-950" title="Links Verificados"></span>
+            </div>
+            
+            <h1 id="profile-name" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center justify-center gap-1.5">
+                Achadinhos & Ofertas
+                <i data-lucide="badge-check" class="w-5 h-5 text-brand-500 fill-brand-500/10"></i>
+            </h1>
+            <p id="profile-bio" class="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-sm leading-relaxed">
+                Seleção dos meus produtos favoritos com os melhores preços. Clique no item desejado abaixo! 👇
+            </p>
+        </section>
+
+        <!-- PAINEL DE EDIÇÃO (Oculto por padrão, abre ao clicar em "Editar Links") -->
+        <section id="admin-panel" class="hidden mb-8 bg-white dark:bg-slate-900 border-2 border-brand-500/40 rounded-2xl p-4 sm:p-5 shadow-xl animate-fade-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </span>
+                    <h2 class="font-display font-bold text-base">Gerenciador Fácil</h2>
+                </div>
+                <button id="toggle-profile-edit" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                    <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+                    Editar Perfil
+                </button>
+            </div>
+
+            <!-- Sub-formulário de Perfil (Colapsável) -->
+            <div id="profile-edit-box" class="hidden mb-5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Dados do Seu Perfil</p>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Nome da Loja / Perfil</label>
+                    <input type="text" id="input-profile-name" class="w-full px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Descrição curta (Bio)</label>
+                    <input type="text" id="input-profile-bio" class="w-full px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Link da Foto de Perfil (URL)</label>
+                    <input type="url" id="input-profile-avatar" placeholder="https://..." class="w-full px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <button id="save-profile-btn" class="w-full py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition">
+                    Salvar Perfil
+                </button>
+            </div>
+
+            <!-- Formulário Rápido para Adicionar/Editar Produto -->
+            <form id="product-form" class="space-y-3">
+                <input type="hidden" id="edit-product-id">
+                <div class="flex items-center justify-between">
+                    <p id="form-title" class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">+ Adicionar Novo Produto</p>
+                    <button type="button" id="cancel-edit-btn" class="hidden text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Cancelar edição</button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Link do Produto (Cole aqui) *</label>
+                    <div class="relative">
+                        <i data-lucide="link" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="url" id="prod-url" required placeholder="https://shopee.com.br/seu-produto..." class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Nome do Produto *</label>
+                    <input type="text" id="prod-title" required placeholder="Ex: Fone Bluetooth Sem Fio Pro" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Preço ou Destaque</label>
+                        <input type="text" id="prod-price" placeholder="Ex: R$ 89,90" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Categoria</label>
+                        <input type="text" id="prod-category" placeholder="Ex: Tech, Casa, Moda" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Link da Foto do Produto (Opcional)</label>
+                    <input type="url" id="prod-image" placeholder="Cole o link da imagem ou deixe vazio" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <button type="submit" id="submit-prod-btn" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Adicionar à Lista</span>
+                </button>
+            </form>
+
+            <!-- Ação para Publicar/Exportar HTML pronto -->
+            <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    💡 Suas alterações ficam salvas automaticamente neste navegador. Para publicar online com seus produtos já salvos para todos os visitantes:
+                </p>
+                <button id="export-html-btn" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Baixar Site Atualizado (Pronto para Publicar)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Barra de Busca e Filtros -->
+        <section class="mb-5 space-y-3">
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-input" placeholder="Buscar produto na lista..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+            </div>
+
+            <!-- Categorias Horizontais -->
+            <div id="category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+        <!-- Lista de Produtos -->
+        <section id="products-list" class="space-y-3.5">
+            <!-- Cards gerados via JS -->
+        </section>
+
+        <!-- Estado Vazio -->
+        <div id="empty-state" class="hidden text-center py-12 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800">
+            <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-800 dark:text-slate-200">Nenhum produto encontrado</h3>
+            <p class="text-xs text-slate-500 mt-1">Tente buscar outro termo ou clique em "Editar Links" para adicionar novos produtos.</p>
+        </div>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="w-full max-w-lg px-4 py-6 text-center border-t border-slate-200/60 dark:border-slate-800/60">
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+            Vitrine Oficial • Links seguros e verificados
+        </p>
+    </footer>
+
+    <!-- Lógica da Aplicação -->
+    <script>
+        // ==========================================
+        // DADOS INICIAIS (Basta editar ou usar o site)
+        // ==========================================
+        const DEFAULT_DATA = {
+            profile: {
+                name: "Achadinhos & Ofertas",
+                bio: "Seleção dos meus produtos favoritos com os melhores preços. Clique no item desejado abaixo! 👇",
+                avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80"
+            },
+            products: [
+                {
+                    id: "prod-1",
+                    title: "Fone de Ouvido Bluetooth Pro Cancelamento de Ruído",
+                    price: "R$ 89,90",
+                    category: "Tech",
+                    url: "https://www.amazon.com.br",
+                    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=300&q=80"
+                },
+                {
+                    id: "prod-2",
+                    title: "Garrafa Térmica Inteligente Inox 500ml",
+                    price: "R$ 45,00",
+                    category: "Casa",
+                    url: "https://shopee.com.br",
+                    image: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=300&q=80"
+                },
+                {
+                    id: "prod-3",
+                    title: "Luminária LED de Mesa Recarregável Touch",
+                    price: "Oferta 🔥",
+                    category: "Decoração",
+                    url: "https://www.mercadolivre.com.br",
+                    image: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=300&q=80"
+                }
+            ]
+        };
+
+        // Estado da Aplicação
+        let appState = {
+            profile: { ...DEFAULT_DATA.profile },
+            products: [...DEFAULT_DATA.products],
+            isEditMode: false,
+            selectedCategory: "Todos",
+            searchQuery: ""
+        };
+
+        // Chaves do LocalStorage
+        const STORAGE_KEY = "vitrine_bio_data_v1";
+
+        // ==========================================
+        // INICIALIZAÇÃO E PERSISTÊNCIA
+        // ==========================================
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.profile) appState.profile = parsed.profile;
+                    if (Array.isArray(parsed.products)) appState.products = parsed.products;
+                }
+            } catch (e) {
+                console.error("Erro ao carregar dados salvos:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    profile: appState.profile,
+                    products: appState.products
+                }));
+            } catch (e) {
+                showToast("Não foi possível salvar localmente.", "error");
+            }
+        }
+
+        // ==========================================
+        // NOTIFICAÇÕES TOAST (Sem usar alert)
+        // ==========================================
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const bgClass = type === "error" 
+                ? "bg-rose-600 text-white" 
+                : "bg-slate-900 dark:bg-white text-white dark:text-slate-900";
+            
+            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold flex items-center justify-center gap-2 animate-fade-in`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.3s ease";
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DA INTERFACE
+        // ==========================================
+        function renderProfile() {
+            document.getElementById("profile-name").innerHTML = `
+                ${escapeHTML(appState.profile.name)}
+                <i data-lucide="badge-check" class="w-5 h-5 text-brand-500 fill-brand-500/10"></i>
+            `;
+            document.getElementById("profile-bio").textContent = appState.profile.bio;
+            document.getElementById("profile-avatar").src = appState.profile.avatar || "https://placehold.co/200x200/4f46e5/ffffff?text=Loja";
+
+            // Preenche inputs de edição do perfil
+            document.getElementById("input-profile-name").value = appState.profile.name;
+            document.getElementById("input-profile-bio").value = appState.profile.bio;
+            document.getElementById("input-profile-avatar").value = appState.profile.avatar;
+        }
+
+        function renderCategories() {
+            const container = document.getElementById("category-filters");
+            const categories = ["Todos", ...new Set(appState.products.map(p => p.category).filter(Boolean))];
+            
+            container.innerHTML = categories.map(cat => {
+                const isActive = appState.selectedCategory === cat;
+                const activeClasses = isActive 
+                    ? "bg-brand-600 text-white border-brand-600 shadow-sm" 
+                    : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800";
+                
+                return `
+                    <button onclick="selectCategory('${escapeHTML(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition ${activeClasses}">
+                        ${escapeHTML(cat)}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function renderProducts() {
+            const container = document.getElementById("products-list");
+            const emptyState = document.getElementById("empty-state");
+
+            // Filtra por busca e categoria
+            const filtered = appState.products.filter(prod => {
+                const matchesCat = appState.selectedCategory === "Todos" || prod.category === appState.selectedCategory;
+                const matchesSearch = prod.title.toLowerCase().includes(appState.searchQuery.toLowerCase()) || 
+                                      (prod.category && prod.category.toLowerCase().includes(appState.searchQuery.toLowerCase()));
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = "";
+                emptyState.classList.remove("hidden");
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+
+            container.innerHTML = filtered.map((prod, index) => {
+                const fallbackImg = `https://placehold.co/160x160/e0e7ff/4f46e5?text=${encodeURIComponent(prod.title.substring(0, 2).toUpperCase())}`;
+                const imgSrc = prod.image && prod.image.trim() !== "" ? prod.image : fallbackImg;
+
+                // Controles do Modo Edição
+                const adminControls = appState.isEditMode ? `
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1">
+                            <button onclick="moveProduct('${prod.id}', -1)" ${index === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 hover:bg-slate-200 transition" title="Subir">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="moveProduct('${prod.id}', 1)" ${index === filtered.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-30 hover:bg-slate-200 transition" title="Descer">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="startEditProduct('${prod.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-semibold hover:bg-amber-100 transition flex items-center gap-1">
+                                <i data-lucide="pencil" class="w-3 h-3"></i> Editar
+                            </button>
+                            <button onclick="deleteProduct('${prod.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100 transition flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i> Excluir
+                            </button>
+                        </div>
+                    </div>
+                ` : '';
+
+                return `
+                    <article class="group bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-brand-500/40 transition-all duration-200 animate-fade-in">
+                        <a href="${escapeHTML(prod.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5">
+                            <!-- Imagem Quadrada com Cantos Arredondados -->
+                            <div class="w-20 h-20 sm:w-22 sm:h-22 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-100 dark:border-slate-800">
+                                <img src="${escapeHTML(imgSrc)}" alt="${escapeHTML(prod.title)}" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            </div>
+
+                            <!-- Informações do Produto -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    ${prod.category ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHTML(prod.category)}</span>` : ''}
+                                    ${prod.price ? `<span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHTML(prod.price)}</span>` : ''}
+                                </div>
+                                
+                                <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white line-clamp-2 leading-snug group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                                    ${escapeHTML(prod.title)}
+                                </h3>
+
+                                <div class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400">
+                                    <span>Ver produto</span>
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                                </div>
+                            </div>
+                        </a>
+                        ${adminControls}
+                    </article>
+                `;
+            }).join("");
+
+            lucide.createIcons();
+        }
+
+        function renderAll() {
+            renderProfile();
+            renderCategories();
+            renderProducts();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // AÇÕES DO USUÁRIO / GERENCIADOR
+        // ==========================================
+        window.selectCategory = function(category) {
+            appState.selectedCategory = category;
+            renderCategories();
+            renderProducts();
+        };
+
+        window.deleteProduct = function(id) {
+            appState.products = appState.products.filter(p => p.id !== id);
+            saveState();
+            renderAll();
+            showToast("Produto removido da lista.");
+        };
+
+        window.moveProduct = function(id, direction) {
+            const index = appState.products.findIndex(p => p.id === id);
+            if (index === -1) return;
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= appState.products.length) return;
+
+            const temp = appState.products[index];
+            appState.products[index] = appState.products[newIndex];
+            appState.products[newIndex] = temp;
+
+            saveState();
+            renderProducts();
+        };
+
+        window.startEditProduct = function(id) {
+            const prod = appState.products.find(p => p.id === id);
+            if (!prod) return;
+
+            document.getElementById("edit-product-id").value = prod.id;
+            document.getElementById("prod-url").value = prod.url;
+            document.getElementById("prod-title").value = prod.title;
+            document.getElementById("prod-price").value = prod.price || "";
+            document.getElementById("prod-category").value = prod.category || "";
+            document.getElementById("prod-image").value = prod.image || "";
+
+            document.getElementById("form-title").textContent = "✏️ Editando Produto";
+            document.getElementById("submit-prod-btn").innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Salvar Alterações</span>`;
+            document.getElementById("cancel-edit-btn").classList.remove("hidden");
+            
+            document.getElementById("admin-panel").scrollIntoView({ behavior: "smooth" });
+            lucide.createIcons();
+        };
+
+        function resetProductForm() {
+            document.getElementById("product-form").reset();
+            document.getElementById("edit-product-id").value = "";
+            document.getElementById("form-title").textContent = "+ Adicionar Novo Produto";
+            document.getElementById("submit-prod-btn").innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i><span>Adicionar à Lista</span>`;
+            document.getElementById("cancel-edit-btn").classList.add("hidden");
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // EVENT LISTENERS
+        // ==========================================
+        document.getElementById("product-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById("edit-product-id").value;
+            let url = document.getElementById("prod-url").value.trim();
+            if (url && !/^https?:\/\//i.test(url)) {
+                url = "https://" + url;
+            }
+
+            const productData = {
+                id: editId || "prod-" + Date.now(),
+                url: url,
+                title: document.getElementById("prod-title").value.trim(),
+                price: document.getElementById("prod-price").value.trim(),
+                category: document.getElementById("prod-category").value.trim() || "Geral",
+                image: document.getElementById("prod-image").value.trim()
+            };
+
+            if (editId) {
+                const idx = appState.products.findIndex(p => p.id === editId);
+                if (idx !== -1) appState.products[idx] = productData;
+                showToast("Produto atualizado com sucesso!");
+            } else {
+                appState.products.unshift(productData); // Adiciona no topo da lista
+                showToast("Produto adicionado no topo da lista!");
+            }
+
+            saveState();
+            resetProductForm();
+            renderAll();
+        });
+
+        document.getElementById("cancel-edit-btn").addEventListener("click", resetProductForm);
+
+        // Alternar Modo Edição
+        document.getElementById("edit-mode-toggle").addEventListener("click", function() {
+            appState.isEditMode = !appState.isEditMode;
+            const panel = document.getElementById("admin-panel");
+            const btnText = document.getElementById("edit-btn-text");
+            
+            if (appState.isEditMode) {
+                panel.classList.remove("hidden");
+                btnText.textContent = "Concluir Edição";
+            } else {
+                panel.classList.add("hidden");
+                btnText.textContent = "Editar Links";
+                resetProductForm();
+            }
+            renderProducts();
+        });
+
+        // Editar Perfil
+        document.getElementById("toggle-profile-edit").addEventListener("click", function() {
+            document.getElementById("profile-edit-box").classList.toggle("hidden");
+        });
+
+        document.getElementById("save-profile-btn").addEventListener("click", function() {
+            appState.profile.name = document.getElementById("input-profile-name").value.trim() || "Minha Vitrine";
+            appState.profile.bio = document.getElementById("input-profile-bio").value.trim();
+            appState.profile.avatar = document.getElementById("input-profile-avatar").value.trim();
+            
+            saveState();
+            renderProfile();
+            lucide.createIcons();
+            document.getElementById("profile-edit-box").classList.add("hidden");
+            showToast("Perfil atualizado!");
+        });
+
+        // Busca em Tempo Real
+        document.getElementById("search-input").addEventListener("input", function(e) {
+            appState.searchQuery = e.target.value;
+            renderProducts();
+        });
+
+        // Alternar Tema Claro / Escuro
+        document.getElementById("theme-toggle").addEventListener("click", function() {
+            const html = document.documentElement;
+            html.classList.toggle("dark");
+            localStorage.setItem("vitrine_theme", html.classList.contains("dark") ? "dark" : "light");
+        });
+
+        // Botão Compartilhar Link
+        document.getElementById("share-btn").addEventListener("click", function() {
+            const url = window.location.href;
+            if (navigator.share) {
+                navigator.share({
+                    title: appState.profile.name,
+                    text: appState.profile.bio,
+                    url: url
+                }).catch(() => {});
+            } else {
+                const tempInput = document.createElement("input");
+                tempInput.value = url;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand("copy");
+                document.body.removeChild(tempInput);
+                showToast("Link copiado para a área de transferência!");
+            }
+        });
+
+        // Exportar arquivo HTML com os dados atuais embutidos
+        document.getElementById("export-html-btn").addEventListener("click", function() {
+            const currentDoc = document.documentElement.outerHTML;
+            const updatedDataObj = JSON.stringify({
+                profile: appState.profile,
+                products: appState.products
+            }, null, 4);
+
+            // Substitui o DEFAULT_DATA no código fonte exportado para que o arquivo já abra com os produtos salvos
+            const newHtml = "<!DOCTYPE html>\n" + currentDoc.replace(
+                /const DEFAULT_DATA = \{[\s\S]*?\n        \};/,
+                `const DEFAULT_DATA = ${updatedDataObj};`
+            );
+
+            const blob = new Blob([newHtml], { type: "text/html;charset=utf-8" });
+            const downloadLink = document.createElement("a");
+            downloadLink.href = URL.createObjectURL(blob);
+            downloadLink.download = "index.html";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            showToast("Arquivo index.html baixado com seus produtos!");
+        });
+
+        // Segurança contra XSS
+        function escapeHTML(str) {
+            if (!str) return "";
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        // Inicialização no carregamento da página
+        window.addEventListener("DOMContentLoaded", () => {
+            if (localStorage.getItem("vitrine_theme") === "dark") {
+                document.documentElement.classList.add("dark");
+            }
+            loadState();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
